@@ -17,7 +17,7 @@ nav:
   - Quick Start: quickstart.md
   - Config Entries: configentries.md
   - Terminating Patches: terminating_a_patch.md
-  - Stimulus Positions: stimulus_positions.md
+  - Stimulus Positions: positions_and_motion.md
   - Experimental Design: design.md
   - Audio: audio.md
   - Before/after Patch: before_after_a_patch.md

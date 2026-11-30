@@ -78,6 +78,13 @@ Defines the potential locations on the screen in form of a stimulus grid with th
 #### ``points``
 * An integer number (positive or negative) of points to be added when the item is collected.
 
+#### ``speed``
+* An integer for the speed in (virtual) pixels per second with which the stimulus moves.
+
+#### ``rotate_with_movement``
+* ``false`` [default]: The image is not rotated.
+* ``true``: The image is rotated to align (its vertical axis) with the movement direction.
+
 #### ``images``
 * A list of the form ``["disk-green.svg", "disk-yellow.svg", /* potentially more entries */]`` with filenames of image files located in the "stimulus" folder. When an element is instantiated, a images are picked randomly (but in a balanced fashion) from this list.
 
@@ -102,10 +109,7 @@ Defines the potential locations on the screen in form of a stimulus grid with th
 
 
 
-## blocks
-### ``enabled``
-* ``true``: The design sequences explained below will be used
-* ``false``: All patch types will be shown intermixed
+## Design
 ### ``sequences``
 * List of the form 
   ```
@@ -115,9 +119,13 @@ Defines the potential locations on the screen in form of a stimulus grid with th
   ]```
 where "A" and "B" refer to patch type IDs. Multiple lines can be used to represent alternative orders for different participants. For more details see [Experimental Design](design.md) for details.
 
+### ``selection_method`` 
+* ``"participant"`` [default]: The row from the design sequence is rotated over participants.
+* ``"random``: The random row is picked 
+
 ## Top-level entries
 ### ```patch_repetitions```
-* Number of repetitions of each trial type. This value is ignroed, if blocks.enabled is set to ``true`` (see above).
+* Number of repetitions of each trial type. This value is ignored, if blocks.enabled is set to ``true`` (see above).
 
 
 

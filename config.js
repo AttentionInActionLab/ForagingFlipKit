@@ -25,9 +25,6 @@ window.config = {
     voffset: 45,
   },
   
-  // How quick the stimuli move. Set to 0 for static
-  movement_speed: 30,
-  
   patch_types: [
     {
       id: "A",
@@ -40,13 +37,15 @@ window.config = {
           role: "target",
           amount: 25,
           points: 1,
-          images: ["disk-green.svg", "disk-yellow.svg"],
+          speed: 30,
+          images: ["disk-yellow.svg", "disk-green.svg"],
           trial_ends_when_all_collected: true
         },
         {
           role: "distractor",
           amount: 25,
           points: -5,
+          speed: 30,
           images: ["disk-blue.svg", "disk-red.svg"],
           collectible: true
         }
