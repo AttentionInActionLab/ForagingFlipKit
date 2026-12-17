@@ -1,711 +1,247 @@
+<!DOCTYPE html>
 <!--
 ForagingFlipKit DataTool
-MIT License © 2026 Jan Tünnermann
-Permission is hereby granted, free of charge, to use,
-copy, modify, and distribute this software.
-Full license: https://opensource.org/licenses/MIT
+MIT License
+
+Copyright (c) 2026 Jan Tünnermann
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 -->
 
-<!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<meta charset="UTF-8">
-<title>FFK DataTool</title>
-
-<style>
-body { font-family: Arial; margin:20px; background:#f4f4f4; }
-
-.panel {
-  border:1px solid #ccc;
-  border-radius:6px;
-  padding:15px;
-  background:white;
-  margin-bottom:15px;
-}
-
-button {
-  margin:5px 5px 5px 0;
-  font-size: 14px;
-  cursor:pointer;
-}
-
-table {
-  width:100%;
-  border-collapse: collapse;
-  margin-top:10px;
-}
-
-th, td {
-  border:1px solid #ccc;
-  padding:6px;
-}
-
-th { background:#eee; }
-
-tr.selected { background:#d0e7ff; }
-
-.controls { 
-  margin-top:10px;
-  display:flex;
-  align-items:center;
-  flex-wrap:wrap;
-}
-
-.title-container {
-  display:flex;
-  align-items:center;
-  gap:12px;
-}
-
-.title-image {
-  height:80px;
-  border-radius:12px;
-}
-
-.checkbox-bar {
-  margin-top:10px;
-  font-size:14px;
-  display:flex;
-  gap:20px;
-}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ForagingFlipKit DataTool</title>
+  <script type="module" crossorigin>(function(){const i=document.createElement("link").relList;if(i&&i.supports&&i.supports("modulepreload"))return;for(const r of document.querySelectorAll('link[rel="modulepreload"]'))a(r);new MutationObserver(r=>{for(const t of r)if(t.type==="childList")for(const e of t.addedNodes)e.tagName==="LINK"&&e.rel==="modulepreload"&&a(e)}).observe(document,{childList:!0,subtree:!0});function o(r){const t={};return r.integrity&&(t.integrity=r.integrity),r.referrerPolicy&&(t.referrerPolicy=r.referrerPolicy),r.crossOrigin==="use-credentials"?t.credentials="include":r.crossOrigin==="anonymous"?t.credentials="omit":t.credentials="same-origin",t}function a(r){if(r.ep)return;r.ep=!0;const t=o(r);fetch(r.href,t)}})();function J(n){return typeof n=="number"&&Number.isFinite(n)}function we(n,i){let o=0,a=0,r=0,t=0,e=0,c=0,s=0;for(const u of n.trials)if(u.trial_type==="foraging-patch"){o++,J(u.time_in_trial)&&u.time_in_trial>=0?r+=u.time_in_trial/1e3:e++,J(u.travel_time)&&u.travel_time>=0?t+=u.travel_time/1e3:c++;for(const m of u.selections??[]){const v=i?m.type:m.role,x=m.points??(v==="target"?1:0);J(x)?a+=x:s++}}const d=[];o||d.push("no foraging patches"),e&&d.push(`${e} patch(es) with missing/invalid time_in_trial`),c&&d.push(`${c} patch(es) with missing/invalid travel_time`),s&&d.push(`${s} selection(s) with invalid points`);const l=r+t;o&&l<=0&&d.push("non-positive total duration");const p=d.length?NaN:a/l;return{participantID:n.participantID,patchCount:o,points:s?NaN:a,patchSeconds:e?NaN:r,travelSeconds:c?NaN:t,totalRoR:p,warning:d.length?`Participant ${n.participantID}: total average RoR unavailable (${d.join("; ")}).`:void 0}}function K(n){return typeof n=="number"&&Number.isFinite(n)&&n>=0}function be(n,i){const o=[...new Set(n.map(e=>e.M_Participant_ID))].sort((e,c)=>e-c),a=new Map(o.map((e,c)=>[e,c])),r=[...new Set(n.map(e=>e.M_Condition_Name))].sort(),t=new Map(r.map((e,c)=>[e,c]));for(const e of n)e.C_Participant_Index=a.get(e.M_Participant_ID),e.C_Condition_Index=t.get(e.M_Condition_Name);for(const e of i){let c=0,s=null,d=null;for(const l of e){const p=l.M_Selection_Role==="target";if(p&&c++,l.C_Selection_Target_Count=c,l.C_Selection_Inter_target_Time=NaN,l.C_Selection_Rate_of_Return=NaN,l.C_Selection_Target_Switch=0,!p)continue;const u=l.M_Selection_Time;let m=NaN;if(K(u)&&(c===1?m=u:K(s)&&(m=u-s,l.C_Selection_Inter_target_Time=m)),Number.isFinite(m)&&m>0&&Number.isFinite(l.M_Selection_Value)){const v=l.M_Selection_Value/m;Number.isFinite(v)&&(l.C_Selection_Rate_of_Return=v)}l.C_Selection_Target_Switch=d===null?0:l.M_Selection_Type!==d?1:0,s=u,d=l.M_Selection_Type}e.forEach(l=>{l.C_Trial_Target_Count=c,l.C_Selection_Nth_Last_Target=l.M_Selection_Role==="target"?c-l.C_Selection_Target_Count+1:NaN})}return n}function ye(n){try{const i=JSON.parse(n);if(Array.isArray(i)&&i.length===2&&Number.isInteger(i[0])&&Number.isInteger(i[1]))return[i[0],i[1]]}catch{}return[0,0]}function Ae(n){return n.split(",").map(i=>i.trim()).filter(Boolean)}function xe(n,i,o,a){const r={};for(let t=Math.max(o[0],-i);t<=Math.min(o[1],n.length-1-i);t++){if(t===0)continue;const e=n[i+t],c=t<0?"B"+Math.abs(t):"A"+t;for(const s of a)r[`S_Trial_${c}_${s}`]=e[s]??""}return r}function Te(n,i){const{participantID:o,trials:a}=n,{legacyMode:r,gather:t,trialRange:e,trialKeys:c}=i,s=[];let d=1/0;return a.forEach(l=>{const p=l.trial_index??0;p<d&&(d=p)}),d===1/0&&(d=0),a.forEach((l,p)=>{if(l.trial_type!=="foraging-patch")return;const u=(l.trial_index??0)-d,m=l.time_in_trial!=null?l.time_in_trial/1e3:null,v=l.condition??"",x=l.patch_start_time??0,w=l.selections||[],g=xe(a,p,e,c),b=[];w.forEach((h,y)=>{const A=h.selection_position||[null,null],S=h.selection_time!=null?(h.selection_time-x)/1e3:null,C=h.image?h.image.replace(/^.*[\\/]/,""):"",R={M_Participant_ID:o,M_Condition_Name:v,M_Trial_Index:u,M_Trial_Time_in_Patch:m,M_Selection_Index:y,M_Selection_Role:r?h.type??"":h.role??"",M_Selection_Type:r?C:h.type??"",M_Selection_X:A[0],M_Selection_Y:A[1],M_Selection_Time:S,M_Selection_Value:h.points??1};t&&Object.assign(R,g),r||(R.S_Selection_Image=C),b.push(R)}),s.push({participantID:o,trialIndex:u,patchNumber:s.length+1,condition:v,durationSeconds:m,rows:b})}),s}function Ce(n,i){const o={Participant_ID:i},a=n.map((e,c)=>e.trial_type==="foraging-patch"?c:-1).filter(e=>e>=0);if(!a.length)return o;const r=a[0],t=a[a.length-1];return n.forEach((e,c)=>{if(c>=r&&c<=t||!e.trial_type?.startsWith("survey-")||!e.responses)return;let s;try{s=JSON.parse(e.responses)}catch{return}Object.entries(s).forEach(([d,l])=>{o[`Trial_${c}_${d}`]=l})}),o}function Se(n,i){const o=[],a=[],r=[],t=[];for(const e of n){a.push(Ce(e.trials,e.participantID));const c=i.addComputables?we(e,i.legacyMode):void 0;c&&r.push(c);for(const s of Te(e,i)){t.push(s);for(const d of s.rows)o.push(d)}}if(i.addComputables){be(o,t.map(c=>c.rows));const e=new Map(r.map(c=>[c.participantID,c.totalRoR]));for(const c of o)c.C_Total_Average_RoR=e.get(c.M_Participant_ID)??NaN}return{rows:o,surveyRows:a,participantRates:r,patches:t}}function Me(n){return n.some(i=>Object.keys(i).length>1)}function ee(n){if(!n.length)return"";const i=new Set;for(const a of n)for(const r of Object.keys(a))i.add(r);const o=[...i];return[o.join(","),...n.map(a=>o.map(r=>JSON.stringify(a[r]??"")).join(","))].join(`
+`)}function H(n){return typeof n=="object"&&n!==null&&!Array.isArray(n)}function Y(n){return Array.isArray(n)&&n.every(H)}function te(n){const i=JSON.parse(n);return typeof i=="string"?JSON.parse(i):i}function Re(n){if(!n.trim())return{participants:[],format:"Unrecognized",warnings:["No JSON records found."]};try{const e=te(n.trim());return Y(e)?{participants:[e],format:"Single participant",warnings:[]}:H(e)?{participants:[[e]],format:"Single participant",warnings:[]}:Array.isArray(e)&&e.every(Y)?{participants:e,format:"Participant array",warnings:[]}:{participants:[],format:"Unrecognized",warnings:["Unsupported JSON structure. Expected trial objects, a trial array, or an array of participant trial arrays."]}}catch{}const i=[],o=[],a=[];let r=!1,t=!1;return n.split(/\r?\n/).forEach((e,c)=>{if(!e.trim())return;let s;try{s=te(e.trim())}catch{a.push(`Invalid JSON on line ${c+1}; skipped.`);return}Y(s)?(t=!0,o.push(s)):H(s)?(r=!0,i.push(s)):a.push(`Unsupported structure on line ${c+1}; skipped.`)}),r&&t?{participants:[],format:"Unrecognized",warnings:[...a,"Mixed individual trial objects and participant arrays in one file. No participants imported from this ambiguous file."]}:t?{participants:o,format:"Participant JSONL",warnings:a}:r?{participants:[i],format:"Trial JSONL",warnings:a}:{participants:[],format:"Unrecognized",warnings:[...a,"No supported participant records found."]}}async function Pe(n){try{return{filename:n.name,...Re(await n.text())}}catch(i){return{filename:n.name,participants:[],format:"Unrecognized",warnings:[`Could not read file: ${String(i)}`]}}}function Ne(n){const i=[],o=[];for(const a of n){o.push(...a.warnings.map(r=>`${a.filename}: ${r}`));for(const r of a.participants)i.push({participantID:i.length+1,filename:a.filename,trials:r})}return{participants:i,warnings:o}}async function Ee(n,i="output.csv"){const o=window;if(typeof o.showSaveFilePicker=="function")try{const e=await(await o.showSaveFilePicker({suggestedName:i,types:[{description:"CSV file",accept:{"text/csv":[".csv"]}}]})).createWritable();return await e.write(n),await e.close(),"saved"}catch(t){if(t instanceof DOMException&&t.name==="AbortError")return"cancelled";console.warn("Native save unavailable; using browser download.",t)}const a=URL.createObjectURL(new Blob([n],{type:"text/csv"})),r=document.createElement("a");r.href=a,r.download=i,r.hidden=!0,document.body.append(r);try{r.click()}finally{setTimeout(()=>{URL.revokeObjectURL(a),r.remove()},1e3)}return"requested"}function f(n){const i=document.getElementById(n);if(!i)throw new Error(`Missing UI element: ${n}`);return i}function _e(n){const i=[];let o=null,a=!1,r=!1;const t=f("fileInput"),e=f("fileTable").tBodies[0],c=f("emptyFiles"),s=f("fileTableWrap"),d=f("addFiles"),l=f("moveUp"),p=f("moveDown"),u=f("removeSelected"),m=f("dropZone");function v(){let h=0,y=0;const A=[];for(const{data:S}of i)if(S){h+=S.participants.length;for(const C of S.participants)for(const R of C)R.trial_type==="foraging-patch"&&y++;A.push(...S.warnings.map(C=>`${S.filename}: ${C}`))}return{files:i.length,participants:h,patches:y,warnings:A,loading:a}}function x(h=!1){e.replaceChildren();let y=1;i.forEach(({file:S,data:C},R)=>{const P=e.insertRow();P.classList.toggle("selected",R===o),P.tabIndex=0,P.setAttribute("aria-label",`File ${R+1}: ${S.name}${R===o?", selected":""}`),P.insertCell().textContent=String(R+1);const T=P.insertCell(),M=document.createElement("span");M.className="file-name",M.textContent=S.name;const E=document.createElement("small");E.textContent=C?C.format:"Reading…",T.append(M,E);const I=C?.participants.length??0;P.insertCell().textContent=C?String(I):"—",P.insertCell().textContent=I>0?I===1?String(y):`${y}–${y+I-1}`:"—",y+=I;const O=document.createElement("span");O.className=`file-status ${C?C.warnings.length?"warn":"ready":"muted"}`,O.textContent=C?C.warnings.length?I?"Review":"Not imported":"Ready":"Reading",P.insertCell().append(O);function N(){r||a||(o=R,x(!0))}P.addEventListener("click",N),P.addEventListener("keydown",j=>{(j.key===" "||j.key==="Enter")&&(j.preventDefault(),N())}),h&&R===o&&P.focus()}),s.hidden=i.length===0,c.hidden=i.length!==0;const A=a||r;l.disabled=A||o===null||o===0,p.disabled=A||o===null||o===i.length-1,u.disabled=A||o===null,d.disabled=A,t.disabled=A,m.classList.toggle("busy",A)}function w(){x(),n(v())}async function g(h){if(r||a||!h.length)return;a=!0;const y=h.map(A=>({file:A}));i.push(...y),w();try{for(const A of y)A.data=await Pe(A.file),w()}finally{a=!1,w()}}function b(h){if(r||a||o===null)return;const y=o+h;y<0||y>=i.length||([i[o],i[y]]=[i[y],i[o]],o=y,w())}return t.addEventListener("change",()=>{const h=Array.from(t.files??[]);t.value="",g(h)}),d.addEventListener("click",()=>t.click()),m.addEventListener("dragover",h=>{h.preventDefault(),!a&&!r&&m.classList.add("dragging")}),m.addEventListener("dragleave",()=>m.classList.remove("dragging")),m.addEventListener("drop",h=>{h.preventDefault(),m.classList.remove("dragging"),h.dataTransfer&&g(Array.from(h.dataTransfer.files))}),l.addEventListener("click",()=>b(-1)),p.addEventListener("click",()=>b(1)),u.addEventListener("click",()=>{r||a||o===null||(i.splice(o,1),o=null,w())}),x(),{getFiles:()=>i.flatMap(h=>h.data?[h.data]:[]),getState:v,setLocked(h){r=h,x()}}}function ke(){return{legacyMode:f("legacyMode").checked,addComputables:f("addComputables").checked,gather:f("gather").checked,trialRange:ye(f("trialRange").value),trialKeys:Ae(f("trialKeys").value)}}function Ie(n){for(const i of["legacyMode","addComputables","gather","trialRange","trialKeys"])f(i).addEventListener("input",n)}const ne=50,B=new Intl.NumberFormat("en-US");function Le(){const n=f("exploreEmpty"),i=f("exploreData"),o=f("previewKind"),a=f("previewTable"),r=f("pageInfo"),t=f("prevPage"),e=f("nextPage"),c=f("exploreSummary");let s=null,d=0;function l(){const u=s?o.value==="surveys"?s.surveyRows:s.rows:[],m=new Set;for(const h of u)for(const y of Object.keys(h))m.add(y);const v=a.tHead,x=a.tBodies[0];v.replaceChildren(),x.replaceChildren();const w=v.insertRow();for(const h of m){const y=document.createElement("th");y.scope="col",y.textContent=h,w.append(y)}const g=d*ne,b=Math.min(g+ne,u.length);for(let h=g;h<b;h++){const y=x.insertRow();for(const A of m){const S=y.insertCell(),C=u[h][A];S.textContent=C==null?"":typeof C=="object"?JSON.stringify(C):String(C)}}r.textContent=u.length?`${B.format(g+1)}–${B.format(b)} of ${B.format(u.length)} rows`:"No rows",t.disabled=d===0,e.disabled=b>=u.length}function p(u){s=u,n.hidden=!!s,i.hidden=!s,d=0,o.value="selections",c.textContent=s?`${B.format(s.rows.length)} selection rows · ${B.format(new Set(s.rows.map(m=>m.M_Participant_ID)).size)} participants with selections`:"",l()}return o.addEventListener("change",()=>{d=0,l()}),t.addEventListener("click",()=>{d>0&&(d--,l())}),e.addEventListener("click",()=>{d++,l()}),p(null),{setResult:p}}function Oe(n,i){const o=[];let a=0,r=0,t=0,e=0,c=0,s=0;const d=typeof n.durationSeconds=="number"&&Number.isFinite(n.durationSeconds)&&n.durationSeconds>=0?n.durationSeconds:null;for(const l of n.rows){const p=l.M_Selection_Role==="target";p&&t++;const u=l.M_Selection_Time;if(typeof u!="number"||!Number.isFinite(u)||u<0){e++;continue}if(u<a){c++;continue}d!==null&&u>d&&s++,(i==="all"||p)&&r++,o.push({time:u,count:r,isTarget:p,selectionIndex:l.M_Selection_Index}),a=u}return{events:o,metric:i,duration:d,endTime:Math.max(d??0,a),plottedCount:r,totalTargets:t,totalClicks:n.rows.length,missingTimes:e,nonMonotonicTimes:c,afterPatchEnd:s}}const z=new Intl.NumberFormat("en-US",{maximumFractionDigits:2}),ie="#087c71",De="#899ba5";function oe(n,i){const o=n/i,a=10**Math.floor(Math.log10(o));return a*([1,2,5,10].find(r=>r>=o/a)??10)}function se(n,i,o,a,r){const t=n.getContext("2d");if(!t)return;n.width=Math.round(o*r),n.height=Math.round(a*r),t.setTransform(r,0,0,r,0,0),t.fillStyle="#fff",t.fillRect(0,0,o,a);const e=57,c=o-22,s=20,d=a-56,l=i.endTime>0?i.endTime:1,p=Math.max(1,oe(Math.max(1,i.plottedCount),5)),u=Math.max(p,Math.ceil(i.plottedCount/p)*p),m=g=>e+g/l*(c-e),v=g=>d-g/u*(d-s);t.font="11px Arial, sans-serif",t.textBaseline="middle";for(let g=0;g<=u;g+=p){const b=v(g);t.strokeStyle=g===0?"#bfcdd2":"#e4ebee",t.lineWidth=1,t.beginPath(),t.moveTo(e,b),t.lineTo(c,b),t.stroke(),t.fillStyle="#566976",t.textAlign="right",t.fillText(z.format(g),e-8,b)}t.strokeStyle="#9baab0",t.lineWidth=1,t.beginPath(),t.moveTo(e,s),t.lineTo(e,d),t.lineTo(c,d),t.stroke();const x=oe(l,Math.max(3,Math.floor((c-e)/70)));for(let g=0;g<=Math.floor(l/x+1e-10);g++){const b=g*x;if(b>l+1e-9)continue;const h=m(b);t.strokeStyle="#aab8bf",t.beginPath(),t.moveTo(h,d),t.lineTo(h,d+4),t.stroke(),t.textAlign="center",t.fillStyle="#566976",t.fillText(z.format(b),h,d+15)}t.font="600 12px Arial, sans-serif",t.textAlign="center",t.fillStyle="#304651",t.fillText("Time from patch onset (s)",(e+c)/2,d+37),t.save(),t.translate(14,(s+d)/2),t.rotate(-Math.PI/2),t.fillText(i.metric==="targets"?"Targets collected":"Selections made",0,0),t.restore(),i.duration!==null&&i.afterPatchEnd>0&&(t.strokeStyle="#b97536",t.setLineDash([4,3]),t.beginPath(),t.moveTo(m(i.duration),s),t.lineTo(m(i.duration),d),t.stroke(),t.setLineDash([])),t.strokeStyle=ie,t.lineWidth=2.3,t.beginPath(),t.moveTo(m(0),v(0));let w=0;for(const g of i.events)t.lineTo(m(g.time),v(w)),t.lineTo(m(g.time),v(g.count)),w=g.count;t.lineTo(m(i.endTime),v(w)),t.stroke();for(const g of i.events)t.beginPath(),t.arc(m(g.time),v(g.count),g.isTarget?3.4:3.1,0,Math.PI*2),t.fillStyle=g.isTarget?ie:"#fff",t.fill(),g.isTarget||(t.strokeStyle=De,t.lineWidth=1.6,t.stroke());i.events.length||(t.fillStyle="#647684",t.font="12px Arial, sans-serif",t.textAlign="center",t.fillText("No valid selection timestamps",(e+c)/2,(s+d)/2))}function ze(n,i){const e=document.createElement("canvas");se(e,n,1e3,365,2);const c=document.createElement("canvas");c.width=1e3*2,c.height=478*2;const s=c.getContext("2d");if(!s)return;s.scale(2,2),s.fillStyle="#fff",s.fillRect(0,0,1e3,478),s.fillStyle="#1d2c37",s.font="600 20px Arial, sans-serif",s.fillText("Collection progress",20,28),s.font="13px Arial, sans-serif",s.fillStyle="#435761";let d=`Participant ${i.participantID} · Trial ${i.trialIndex} · Patch ${i.patchNumber} · ${i.condition||"(unnamed condition)"}`;for(;s.measureText(d).width>960&&d.length>1;)d=d.slice(0,-2)+"…";s.fillText(d,20,49),s.drawImage(e,0,65,1e3,365),s.fillText("Filled markers: targets. Open markers: non-target clicks. Flat periods indicate no counted selections.",20,444);const l=n.missingTimes+n.nonMonotonicTimes;s.fillText(l?`${l} invalid or out-of-order selection timestamps omitted.`:"All recorded click timestamps plotted.",20,462),c.toBlob(p=>{if(!p)return;const u=URL.createObjectURL(p),m=document.createElement("a");m.href=u,m.download=`collection-participant-${i.participantID}-trial-${i.trialIndex}-patch-${i.patchNumber}.png`,document.body.append(m),m.click(),m.remove(),setTimeout(()=>URL.revokeObjectURL(u),1e3)},"image/png")}function Be(){const n=f("progressParticipant"),i=f("progressTrial"),o=f("progressMetric"),a=f("progressCanvas"),r=f("progressCanvasWrap"),t=f("progressEmpty"),e=f("progressPlot"),c=f("progressInfo"),s=f("progressWarning"),d=f("saveProgressPlot");let l=new Map,p=null,u=null;function m(){if(!u||e.hidden||!r.clientWidth)return;const w=Math.max(250,a.clientWidth),g=w<550?285:330;a.style.height=`${g}px`,se(a,u,w,g,Math.min(window.devicePixelRatio||1,3))}function v(){if(p=l.get(Number(n.value))?.[Number(i.value)]??null,u=null,e.hidden=!0,t.hidden=!1,d.disabled=!0,!p){t.textContent="No foraging patches available.";return}u=Oe(p,o.value);const w=u;c.textContent=`${z.format(w.totalTargets)} targets · ${z.format(w.totalClicks)} selections · ${w.duration===null?"Patch duration unavailable":z.format(w.duration)+" s in patch"}`;const g=[];w.missingTimes&&g.push(`${w.missingTimes} missing/invalid timestamp(s) omitted.`),w.nonMonotonicTimes&&g.push(`${w.nonMonotonicTimes} out-of-order timestamp(s) omitted.`),w.afterPatchEnd&&g.push(`${w.afterPatchEnd} selection(s) occur after the recorded patch end (dashed marker).`),w.duration===null&&g.push("Patch duration unavailable; plot ends at the last valid click."),s.textContent=g.join(" "),s.hidden=!g.length,a.setAttribute("aria-label",`Collection progress for participant ${p.participantID}, trial ${p.trialIndex}: ${w.plottedCount} counted items through ${z.format(w.endTime)} seconds.`),t.hidden=!0,e.hidden=!1,d.disabled=!1,m()}function x(){const w=l.get(Number(n.value))??[];i.replaceChildren(),w.forEach((g,b)=>{const h=document.createElement("option");h.value=String(b),h.textContent=`Trial ${g.trialIndex} · ${g.condition||"(unnamed condition)"} · patch ${g.patchNumber}`,i.append(h)}),i.disabled=!w.length,v()}return n.addEventListener("change",x),i.addEventListener("change",v),o.addEventListener("change",v),d.addEventListener("click",()=>{u&&p&&ze(u,p)}),typeof ResizeObserver<"u"?new ResizeObserver(m).observe(r):window.addEventListener("resize",m),{setResult(w){l=new Map;for(const g of w?.patches??[]){let b=l.get(g.participantID);b||l.set(g.participantID,b=[]),b.push(g)}n.replaceChildren();for(const g of l.keys()){const b=document.createElement("option");b.value=String(g),b.textContent=`Participant ${g}`,n.append(b)}n.disabled=!l.size,o.disabled=!l.size,x()}}}function We(n,i){const o=new Map;for(const r of n){const t=i==="participant"?r.M_Participant_ID:r.M_Condition_Name;let e=o.get(t);e||(e={label:i==="participant"?`Participant ${t}`:String(t)||"(unnamed condition)",targets:0,others:0},o.set(t,e)),r.M_Selection_Role==="target"?e.targets++:e.others++}const a=[...o.keys()];return a.sort(i==="participant"?(r,t)=>Number(r)-Number(t):(r,t)=>String(r).localeCompare(String(t))),a.map(r=>o.get(r))}function Fe(n,i,o){const a=new Map;for(const e of n){if(e.M_Selection_Role!=="target")continue;const c=e.C_Selection_Nth_Last_Target,s=e.C_Selection_Rate_of_Return;if(c===void 0||!Number.isInteger(c)||c<1||c>o||s===void 0||!Number.isFinite(s))continue;let d=a.get(e.M_Condition_Name);d||a.set(e.M_Condition_Name,d=new Map);let l=d.get(c);l||d.set(c,l=new Map);let p=l.get(e.M_Participant_ID);p||l.set(e.M_Participant_ID,p={sum:0,n:0}),p.sum+=s,p.n++}const r=[];for(const[e,c]of a){const s=[];for(const[d,l]of c){let p=0,u=0;for(const{sum:m,n:v}of l.values())p+=m/v,u+=v;s.push({reverseOrder:d,meanRoR:p/l.size,nParticipants:l.size,nSelections:u})}s.sort((d,l)=>l.reverseOrder-d.reverseOrder),r.push({condition:e,points:s})}r.sort((e,c)=>e.condition.localeCompare(c.condition));const t=i.map(e=>e.totalRoR).filter(Number.isFinite);return{series:r,reference:t.length?t.reduce((e,c)=>e+c,0)/t.length:null,referenceN:t.length,totalParticipants:i.length}}const V=["#087c71","#4058a7","#c05237","#8f4c9f","#996e00","#287aa2","#53604d","#b6406c"],re=[[],[7,3],[2,3],[10,3,2,3]],Ze=new Intl.NumberFormat("en-US",{maximumFractionDigits:3});function W(n){return n!==0&&Math.abs(n)<.001?n.toExponential(2):Ze.format(n)}function Ue(n){const i=n/5,o=10**Math.floor(Math.log10(i)),a=i/o;return(a<=1?1:a<=2?2:a<=5?5:10)*o}function q(n){return{color:V[n%V.length],dash:re[Math.floor(n/V.length)%re.length]}}function le(n,i,o,a,r,t){const e=n.getContext("2d");if(!e)return;n.width=Math.round(a*t),n.height=Math.round(r*t),e.setTransform(t,0,0,t,0,0),e.fillStyle="#fff",e.fillRect(0,0,a,r);const c=74,s=22,d=27,l=67,p=c,u=a-s,m=d,v=r-l,x=i.series.flatMap(T=>T.points.map(M=>M.meanRoR));i.reference!==null&&x.push(i.reference);let w=0,g=0;for(const T of x)w=Math.min(w,T),g=Math.max(g,T);w===g&&(g===0?g=1:g+=1);const b=Ue(g-w),h=Math.floor(w/b)*b,y=Math.ceil(g/b)*b,A=T=>o===1?(p+u)/2:p+(o-T)/(o-1)*(u-p),S=T=>v-(T-h)/(y-h)*(v-m);e.font="12px Arial, sans-serif",e.textBaseline="middle";const C=Math.round((y-h)/b);for(let T=0;T<=C;T++){const M=h+T*b,E=S(M);e.strokeStyle=Math.abs(M)<b/1e3?"#c0cbd0":"#e5ebed",e.lineWidth=1,e.setLineDash([]),e.beginPath(),e.moveTo(p,E),e.lineTo(u,E),e.stroke(),e.fillStyle="#566976",e.textAlign="right",e.fillText(W(Math.abs(M)<b/1e3?0:M),p-9,E)}e.strokeStyle="#9baab0",e.lineWidth=1,e.beginPath(),e.moveTo(p,m),e.lineTo(p,v),e.lineTo(u,v),e.stroke();const R=Math.max(1,Math.ceil(o/Math.max(2,Math.floor((u-p)/32)))),P=new Set([o,1]);for(let T=o;T>=1;T-=R)P.add(T);for(const T of P){const M=A(T);e.strokeStyle="#aab8bf",e.beginPath(),e.moveTo(M,v),e.lineTo(M,v+5),e.stroke(),e.fillStyle="#566976",e.textAlign="center",e.fillText(String(T),M,v+16)}e.fillStyle="#304651",e.font="600 12px Arial, sans-serif",e.textAlign="center",e.fillText("Reverse target order (1 = last target)",(p+u)/2,v+42),e.save(),e.translate(15,(m+v)/2),e.rotate(-Math.PI/2),e.fillText("Rate of return (points / s)",0,0),e.restore(),i.reference!==null&&(e.strokeStyle="#34404b",e.lineWidth=1.8,e.setLineDash([6,5]),e.beginPath(),e.moveTo(p,S(i.reference)),e.lineTo(u,S(i.reference)),e.stroke(),e.setLineDash([])),i.series.forEach((T,M)=>{const{color:E,dash:I}=q(M);e.strokeStyle=E,e.fillStyle=E,e.lineWidth=2.2,e.setLineDash(I),e.beginPath();let O=null;for(const N of T.points)O!==null&&O-N.reverseOrder===1?e.lineTo(A(N.reverseOrder),S(N.meanRoR)):e.moveTo(A(N.reverseOrder),S(N.meanRoR)),O=N.reverseOrder;e.stroke(),e.setLineDash([]);for(const N of T.points)e.beginPath(),e.arc(A(N.reverseOrder),S(N.meanRoR),3.7,0,Math.PI*2),e.fill()})}function Qe(n,i){const o=document.createElement("canvas"),a=1e3,r=460,t=Math.ceil((n.series.length+1)/2),e=38+t*24+58,c=document.createElement("canvas");le(c,n,i,a,r,2),o.width=a*2,o.height=(r+e)*2;const s=o.getContext("2d");if(!s)return;s.scale(2,2),s.fillStyle="#fff",s.fillRect(0,0,a,r+e),s.font="600 20px Arial, sans-serif",s.fillStyle="#1d2c37",s.textBaseline="middle",s.fillText("Patch leaving",25,25);const d=n.series.map((p,u)=>({label:p.condition||"(unnamed condition)",...q(u)}));n.reference!==null&&d.push({label:`Mean total RoR: ${W(n.reference)} points/s (n=${n.referenceN})`,color:"#34404b",dash:[6,5]}),d.forEach((p,u)=>{const m=25+u%2*480,v=54+Math.floor(u/2)*24;s.strokeStyle=p.color,s.lineWidth=2.5,s.setLineDash(p.dash),s.beginPath(),s.moveTo(m,v),s.lineTo(m+24,v),s.stroke(),s.setLineDash([]),s.font="13px Arial, sans-serif",s.fillStyle="#344651";const x=440;let w=p.label;for(;s.measureText(w).width>x&&w.length>1;)w=w.slice(0,-2)+"…";s.fillText(w,m+32,v)});const l=38+t*24;s.drawImage(c,0,l,a,r),s.font="12px Arial, sans-serif",s.fillStyle="#536674",s.fillText("Curves: participant-weighted mean points/ITT. Dashed line: mean participant total points/(patch + travel time).",25,l+r+14),s.fillText("Reverse order counts targets only; distractor time remains in ITT. No interpolation over missing rates.",25,l+r+34),o.toBlob(p=>{if(!p)return;const u=URL.createObjectURL(p),m=document.createElement("a");m.href=u,m.download="patch-leaving.png",document.body.append(m),m.click(),m.remove(),setTimeout(()=>URL.revokeObjectURL(u),1e3)},"image/png")}function je(){const n=f("leavingEmpty"),i=f("leavingPlot"),o=f("lastClicks"),a=f("leavingLegend"),r=f("leavingCanvas"),t=f("leavingCanvasWrap"),e=f("leavingReference"),c=f("leavingValues").tBodies[0],s=f("saveLeavingPlot");let d=null,l=null,p=10;function u(){if(!l||i.hidden||!t.clientWidth)return;const v=Math.max(250,r.clientWidth),x=v<550?310:365;r.style.height=`${x}px`,le(r,l,p,v,x,Math.min(window.devicePixelRatio||1,3))}function m(){if(l=null,i.hidden=!0,n.hidden=!1,s.disabled=!0,!d||!d.participantRates.length){n.textContent="Prepare a dataset with Add computables enabled to create a patch-leaving plot.";return}const v=Number(o.value);if(!Number.isInteger(v)||v<1||v>200){n.textContent="Enter a whole number between 1 and 200 for the number of last targets.";return}p=v;const x=Fe(d.rows,d.participantRates,p);if(!x.series.length){n.textContent="No valid target RoR values in the selected reverse target range.";return}l=x,i.hidden=!1,n.hidden=!0,s.disabled=!1,a.replaceChildren(),c.replaceChildren();function w(g,b,h){const y=document.createElement("span"),A=document.createElement("i");A.style.borderTopColor=b,A.style.borderTopStyle=h?"dashed":"solid",y.append(A,document.createTextNode(g)),a.append(y)}l.series.forEach((g,b)=>{const h=q(b);w(g.condition||"(unnamed condition)",h.color,h.dash.length>0);for(const y of g.points){const A=c.insertRow();for(const S of[g.condition||"(unnamed condition)",y.reverseOrder,W(y.meanRoR),y.nParticipants,y.nSelections])A.insertCell().textContent=String(S)}}),l.reference!==null?(w(`Total average RoR · ${W(l.reference)} points/s`,"#34404b",!0),e.textContent=`Total average RoR: ${W(l.reference)} points/s · ${l.referenceN} of ${l.totalParticipants} participants with valid patch and travel times.`):e.textContent="Total average RoR unavailable: no participant has valid total points, patch duration and travel_time. No reference line is drawn.",e.classList.toggle("reference-warning",l.referenceN<l.totalParticipants),u()}return o.addEventListener("input",m),s.addEventListener("click",()=>{l&&Qe(l,p)}),typeof ResizeObserver<"u"?new ResizeObserver(u).observe(t):window.addEventListener("resize",u),{setResult(v){d=v,m()}}}const Je=new Intl.NumberFormat("en-US");function Ye(){const n=f("selectionChart"),i=f("plotGroup");let o=null;function a(){if(n.replaceChildren(),!o)return;const r=We(o.rows,i.value);let t=1;for(const e of r)t=Math.max(t,e.targets+e.others);for(const e of r){const c=document.createElement("div");c.className="chart-row";const s=document.createElement("span");s.className="chart-label",s.textContent=e.label;const d=document.createElement("div");d.className="bar-track",d.setAttribute("role","img"),d.setAttribute("aria-label",`${e.label}: ${e.targets} target, ${e.others} other selections`);const l=document.createElement("span");l.className="bar-target",l.style.width=`${e.targets/t*100}%`;const p=document.createElement("span");p.className="bar-other",p.style.width=`${e.others/t*100}%`,d.append(l,p);const u=document.createElement("span");u.className="chart-value",u.textContent=Je.format(e.targets+e.others),u.title=`${e.targets} target · ${e.others} other`,c.append(s,d,u),n.append(c)}}return i.addEventListener("change",a),{setResult(r){o=r,a()}}}function Ve(){const n=f("plotsEmpty"),i=f("plotsData"),o=Be(),a=je(),r=Ye();return{setResult(t){n.hidden=!!t,i.hidden=!t,o.setResult(t),a.setResult(t),r.setResult(t)}}}const He="data:image/png;base64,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";function qe(){const i=Object.assign({"../assets/attention-in-action-lab.png":He})["../assets/attention-in-action-lab.png"];if(!i)return;const o=document.createElement("img");o.src=i,o.alt="Attention in Action Lab",o.className="brand-logo",f("brandMark").replaceWith(o)}qe();const L=f("status"),ae=f("warnings"),ce=f("downloads"),G=f("downloadSurvey"),X=f("downloadMain"),$=f("createCSV"),Ge=f("inputs"),de=f("outputEmpty"),fe=f("outputDescription"),ue=f("rateDiagnostics"),pe=f("rateDiagnosticList"),ge=Le(),me=Ve(),D=new Intl.NumberFormat("en-US");let F=null,_=!1;function k(n){for(const i of["prepare","explore","plots"]){const o=i===n;f(i+"View").hidden=!o;const a=f(i+"Tab");a.classList.toggle("active",o),a.setAttribute("aria-pressed",String(o))}window.scrollTo({top:0})}f("prepareTab").addEventListener("click",()=>k("prepare"));f("exploreTab").addEventListener("click",()=>k("explore"));f("plotsTab").addEventListener("click",()=>k("plots"));f("plotsBackToPrepare").addEventListener("click",()=>k("prepare"));f("plotsPrepare").addEventListener("click",()=>k("prepare"));f("openPlots").addEventListener("click",()=>k("plots"));f("backToPrepare").addEventListener("click",()=>k("prepare"));f("explorePrepare").addEventListener("click",()=>k("prepare"));f("openExplore").addEventListener("click",()=>k("explore"));function U(){F=null,ce.hidden=!0,de.hidden=!1,fe.textContent="Prepare your data to preview or export it.",L.textContent="",ue.hidden=!0,pe.replaceChildren(),ge.setResult(null),me.setResult(null)}function Xe(n){U(),f("fileCount").textContent=D.format(n.files),f("participantCount").textContent=D.format(n.participants),f("patchCount").textContent=D.format(n.patches);const i=f("warningCount");i.textContent=D.format(n.warnings.length),i.parentElement?.classList.toggle("has-warnings",n.warnings.length>0),f("warningHint").textContent=n.loading?"Reading files…":n.files?n.warnings.length?"Review diagnostics below":"No import warnings":"No files imported",ae.replaceChildren();for(const o of n.warnings){const a=document.createElement("li");a.textContent=o,ae.append(a)}f("warningPanel").hidden=!n.warnings.length,$.disabled=_||n.loading||n.participants===0,n.loading&&(L.textContent="Reading files…")}const Z=_e(Xe),$e=f("gather");function he(){f("contextFields").hidden=!$e.checked}Ie(()=>{U(),he()});he();function Q(n){_=n,$.disabled=_||Z.getState().loading||Z.getState().participants===0,Ge.disabled=_,X.disabled=_,G.disabled=_,Z.setLocked(_)}async function Ke(){if(!(_||Z.getState().loading)){U(),Q(!0),L.textContent="Preparing dataset…";try{await new Promise(t=>setTimeout(t,0));const{participants:n,warnings:i}=Ne(Z.getFiles()),o=Se(n,ke());if(!o.patches.length){L.textContent="No foraging patches found.";return}F={main:o.rows.length?ee(o.rows):void 0,survey:Me(o.surveyRows)?ee(o.surveyRows):void 0},X.hidden=F.main===void 0,G.hidden=F.survey===void 0,ce.hidden=!1,de.hidden=!0,fe.textContent=o.rows.length?"Your dataframe is ready to preview, plot or save.":"No selection rows. You can still inspect the empty patches in Quick Plots.",f("rowCount").textContent=D.format(o.rows.length),f("includedCount").textContent=D.format(new Set(o.rows.map(t=>t.M_Participant_ID)).size),f("conditionCount").textContent=D.format(new Set(o.rows.map(t=>t.M_Condition_Name)).size);const a=o.participantRates.flatMap(t=>t.warning?[t.warning]:[]);if(a.length){ue.hidden=!1,f("rateDiagnosticTitle").textContent=`RoR diagnostics: ${a.length} participant(s) without a valid total RoR`;for(const t of a){const e=document.createElement("li");e.textContent=t,pe.append(e)}}ge.setResult(o),me.setResult(o),L.textContent=i.length?"Review the import diagnostics before saving this potentially incomplete dataset.":o.rows.length?"Ready to export, explore or plot.":"No clicks in the available patches. Quick Plots is ready.";const r=f("outputPanel");r.getBoundingClientRect().bottom>window.innerHeight&&!f("prepareView").hidden&&r.scrollIntoView({block:"nearest"})}catch(n){U(),L.textContent=`Conversion failed: ${n instanceof Error?n.message:String(n)}`}finally{Q(!1)}}}async function ve(n){const i=F?.[n];if(!(i===void 0||_)){Q(!0);try{const o=n==="main"?"output.csv":"survey_data.csv",a=await Ee(i,o);L.textContent=a==="cancelled"?"Save cancelled.":a==="saved"?`Saved ${o}.`:`Download requested: ${o}.`}catch(o){L.textContent=`Save failed: ${String(o)}`}finally{Q(!1)}}}$.addEventListener("click",()=>{Ke()});X.addEventListener("click",()=>{ve("main")});G.addEventListener("click",()=>{ve("survey")});</script>
+  <style rel="stylesheet" crossorigin>:root{color-scheme:light;--bg: #f3f5f7;--ink: #1d2c37;--muted: #647684;--subtle: #8896a2;--line: #e0e6ea;--white: #fff;--primary: #087c71;--primary-dark: #096459;--primary-soft: #e8f4f1;--warning: #9a5d16;--warning-bg: #fff8e9;--danger: #a63e39;font-family:Segoe UI,Helvetica Neue,Arial,sans-serif;font-size:15px;color:var(--ink);background:var(--bg)}*,*:before,*:after{box-sizing:border-box}body{margin:0;min-height:100vh}button,input,select{font:inherit}button{cursor:pointer}button:disabled{cursor:default;opacity:.43}button,input,select,[tabindex]:focus-visible{outline-offset:3px}button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid #129f92}[hidden]{display:none!important}h1,h2,h3,p{margin:0}.app-header{background:#162f39;color:#fff}.header-inner{max-width:1440px;margin:auto;padding:18px 34px;display:flex;justify-content:space-between;align-items:center;gap:14px}.brand{display:flex;align-items:center;gap:13px}.brand-logo{display:block;width:52px;height:auto;max-height:56px;object-fit:contain;flex:0 0 52px;border-radius:6px}.brand-mark{width:42px;height:42px;display:grid;grid-template-columns:repeat(2,1fr);gap:4px;padding:8px;background:#20505a;border-radius:12px}.brand-mark i{background:#8ed4c1;border-radius:3px}.brand-mark i:nth-child(2){background:#46a899}.brand-mark i:nth-child(3){background:#569798}.brand-mark i:nth-child(4){background:transparent;border:1.5px solid #8ed4c1}.brand h1{font-size:21px;font-weight:680;letter-spacing:-.5px;line-height:1.1}.brand p{margin-top:4px;color:#b8cbd0;font-size:12px;font-weight:550;letter-spacing:.8px}.offline{display:flex;align-items:center;gap:8px;color:#c3d6d7;font-size:12px}.offline>span{width:8px;height:8px;border-radius:50%;background:#79d6b3}.workspace{max-width:1440px;margin:auto;padding:0 34px 20px}.tabs{display:flex;gap:28px;border-bottom:1px solid #d9e0e5;margin-bottom:28px}.tab{border:0;background:transparent;color:var(--muted);font-weight:600;padding:16px 2px 13px;border-bottom:3px solid transparent}.tab:hover{color:var(--primary-dark)}.tab.active{color:var(--primary-dark);border-bottom-color:var(--primary)}.page-heading{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:24px}.page-heading h2{font-size:29px;line-height:1.2;letter-spacing:-.9px;font-weight:700}.page-heading p{color:var(--muted);line-height:1.5;margin-top:6px;font-size:14px}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:22px}.metric{border:1px solid var(--line);background:var(--white);border-radius:12px;padding:16px 18px;min-width:0}.metric>span{color:var(--muted);font-size:13px;font-weight:600}.metric strong{display:block;font-size:32px;font-weight:650;letter-spacing:-1px;margin:5px 0 3px;color:#15383b;font-variant-numeric:tabular-nums}.metric small{color:var(--subtle);font-size:11.5px}.metric.has-warnings strong{color:var(--warning)}.dashboard{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:22px;align-items:start}.main-column,.settings-column{min-width:0;display:flex;flex-direction:column;gap:18px}.panel{background:var(--white);border:1px solid var(--line);border-radius:12px;box-shadow:0 2px 8px #1c344006;overflow:hidden;min-width:0}.panel-heading{padding:20px 22px 16px}.panel-heading h3{font-weight:650;letter-spacing:-.25px;font-size:17px}.panel-heading p{margin-top:5px;font-size:13px;line-height:1.45;color:var(--muted)}.drop-zone{display:flex;align-items:center;gap:14px;margin:0 22px 18px;border:1.5px dashed #b6cec9;border-radius:10px;padding:19px 16px;background:#f8fbfa;transition:background .15s,border-color .15s}.drop-zone.dragging{background:#d9f0e9;border-color:var(--primary)}.drop-zone.busy{opacity:.6}.upload-mark{flex:0 0 40px;width:40px;height:40px;font-size:25px;font-weight:600;color:var(--primary);background:#e5f3ee;border-radius:10px;display:grid;place-items:center}.drop-copy{flex:1;min-width:0}.drop-copy strong,.drop-copy span{display:block}.drop-copy strong{font-size:14px;font-weight:650;margin-bottom:5px}.drop-copy span{color:var(--muted);font-size:12px;line-height:1.35}.button{display:inline-flex;gap:8px;align-items:center;justify-content:center;min-height:38px;padding:9px 14px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap;border:1px solid transparent;transition:background .15s}.button.primary{color:#fff;background:var(--primary);border-color:var(--primary)}.button.primary:not(:disabled):hover{background:var(--primary-dark)}.button.secondary{color:#344c53;background:#fff;border-color:#cbd6d9}.button.secondary:not(:disabled):hover{background:#eef5f3;border-color:#8bb6ad}.button.ghost{background:transparent;color:var(--primary-dark)}.button.ghost:hover{background:var(--primary-soft)}.button.danger{background:#fff;border-color:#ead2d0;color:var(--danger)}.button.danger:not(:disabled):hover{background:#fff0ef}.button.small{min-height:32px;padding:6px 10px;font-size:12px}.button.full{width:100%;justify-content:space-between;padding:12px 16px}.button-group{display:flex;flex-wrap:wrap;gap:6px}.empty-files{margin:0 22px 22px;color:var(--subtle);padding:14px 0;text-align:center;font-size:13px}.table-wrap{min-width:0}.file-table-scroll{max-height:340px;overflow:auto}table{width:100%;border-collapse:collapse;text-align:left}#fileTable th{position:sticky;top:0;z-index:1;color:var(--muted);padding:12px 10px;font-size:11px;font-weight:620;background:#f6f8f9;border-top:1px solid var(--line);border-bottom:1px solid var(--line);white-space:nowrap}#fileTable td{border-bottom:1px solid #edf0f2;padding:12px 10px;font-size:13px;vertical-align:middle;font-variant-numeric:tabular-nums}#fileTable th:first-child,#fileTable td:first-child{padding-left:22px;width:5%;color:var(--muted)}#fileTable th:last-child,#fileTable td:last-child{padding-right:22px}#fileTable th:nth-child(3),#fileTable td:nth-child(3){text-align:right}#fileTable td:nth-child(4){white-space:nowrap}#fileTable tbody tr{cursor:pointer}#fileTable tbody tr:hover{background:#f7fbfa}#fileTable tbody tr.selected{background:#e5f4ef;box-shadow:inset 3px 0 var(--primary)}.file-name{display:block;font-weight:620;overflow-wrap:anywhere;max-width:340px}#fileTable td small{display:block;font-size:11.5px;color:var(--muted);margin-top:4px}.file-status{display:inline-block;font-size:11px;font-weight:600;border-radius:6px;padding:4px 7px;white-space:nowrap}.file-status.ready{color:#236d56;background:#e8f4ec}.file-status.warn{color:var(--warning);background:var(--warning-bg)}.file-status.muted{color:var(--muted);background:var(--bg)}.file-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:13px 22px}.small-muted{color:var(--subtle);font-size:12px}.settings-panel .panel-heading{border-bottom:1px solid var(--line)}.input-group{border:0;padding:0 20px;margin:0;min-width:0}.setting-row{display:flex;align-items:center;justify-content:space-between;gap:14px;border-bottom:1px solid var(--line);padding:18px 0;cursor:pointer}.setting-row>span{flex:1}.setting-row strong{display:block;font-size:13px;font-weight:650}.setting-row small{display:block;font-size:12px;color:var(--muted);line-height:1.45;margin-top:4px}.switch{appearance:none;flex:0 0 38px;height:22px;border-radius:999px;background:#c9d2d7;position:relative;margin:0;border:1px solid #bac8d0;cursor:pointer;transition:background .15s}.switch:after{content:"";width:16px;height:16px;background:#fff;position:absolute;top:2px;left:2px;border-radius:100%;box-shadow:0 1px 2px #0002;transition:transform .15s}.switch:checked{background:var(--primary);border-color:var(--primary)}.switch:checked:after{transform:translate(16px)}.context-fields{display:grid;gap:6px;padding:14px 0}.context-fields label{font-size:12px;font-weight:600;margin-top:3px}.context-fields input,select{width:100%;border:1px solid #cad6db;border-radius:7px;padding:9px 10px;min-width:0;background:#fff;color:var(--ink);font-size:13px}.context-fields small{font-size:11px;color:var(--muted)}.settings-footer{padding:20px}.settings-footer small{display:block;margin-top:9px;font-size:11.5px;line-height:1.4;color:var(--muted);text-align:center}.output-empty{display:flex;gap:12px;align-items:center;padding:2px 22px 24px}.empty-file-icon{background:#f1f5f6;color:#6a8b92;width:38px;height:38px;display:grid;place-items:center;border-radius:9px;font-size:22px}.output-empty strong{font-size:13px;font-weight:650;display:block}.output-empty div>span{display:block;color:var(--muted);font-size:12px;margin-top:5px}.output-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:0 22px 18px}.output-stats>div{background:#f3f8f7;border-radius:9px;padding:14px}.output-stats span{display:block;font-size:11px;color:var(--muted);margin-bottom:7px}.output-stats strong{display:block;font-size:25px;color:#154e46;font-variant-numeric:tabular-nums}.export-actions{display:flex;flex-wrap:wrap;gap:8px;padding:0 22px 20px}#status{margin:0 22px 18px;color:var(--muted);font-size:13px;line-height:1.45}#status:empty{display:none}.warning-panel{border-color:#ead3ae}.warning-panel .panel-heading{background:var(--warning-bg);color:var(--warning)}#warnings{color:#815000;font-size:12px;line-height:1.6;margin:0;padding:14px 22px 17px 40px;overflow-wrap:anywhere;max-height:250px;overflow:auto}.footer{display:flex;justify-content:space-between;color:var(--subtle);font-size:11.5px;padding:22px 0 0;gap:12px}.empty-explore{text-align:center;padding:50px 20px}.empty-explore h3{font-size:19px;margin-bottom:8px}.empty-explore p{font-size:14px;color:var(--muted);margin-bottom:20px}.explore-summary{color:var(--muted);font-size:13px;margin-bottom:12px}.plot-panel{margin-bottom:20px}.plot-heading,.preview-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}.select-label{display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:12px;color:var(--muted)}.select-label select{width:auto}.chart-legend{display:flex;justify-content:flex-end;gap:14px;padding:0 22px 18px;color:var(--muted);font-size:12px}.chart-legend span{display:flex;align-items:center;gap:6px}.chart-legend i{width:11px;height:11px;border-radius:3px}.target-swatch,.bar-target{background:#087c71}.other-swatch,.bar-other{background:#a4b9c9}.selection-chart{padding:0 22px 22px;max-height:520px;overflow:auto}.chart-row{display:grid;grid-template-columns:minmax(95px,190px) minmax(70px,1fr) 80px;gap:12px;align-items:center;margin:10px 0}.chart-label{color:#435761;font-size:12px;overflow-wrap:anywhere}.bar-track{background:#eff3f5;border-radius:5px;height:24px;display:flex;overflow:hidden}.bar-track span{display:block;height:100%}.chart-value{font-size:13px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}.preview-scroll{max-height:420px;overflow:auto}#previewTable{font-size:12px;white-space:nowrap}#previewTable th,#previewTable td{padding:9px 13px;border-bottom:1px solid var(--line);border-right:1px solid #edf0f2}#previewTable th{position:sticky;top:0;background:#ecf3f2;color:#395c60;font-weight:650}#previewTable tbody tr:nth-child(2n){background:#f9fbfc}.preview-footer{display:flex;justify-content:space-between;align-items:center;padding:13px 22px;color:var(--muted);font-size:12px}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}@media(min-width:1500px){.workspace,.header-inner{padding-left:42px;padding-right:42px}}@media(max-width:1000px){.workspace,.header-inner{padding-left:22px;padding-right:22px}.dashboard{grid-template-columns:minmax(0,1fr) 285px;gap:16px}.drop-zone{flex-wrap:wrap}.drop-zone .button{margin-left:54px}}@media(max-width:760px){.dashboard{display:flex;flex-direction:column}.dashboard>*,.main-column>*{width:100%}.main-column{display:contents}.source-panel{order:0}.warning-panel{order:1}.settings-column{order:2}.output-panel{order:3}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.offline{display:none}.page-heading h2{font-size:25px}.workspace,.header-inner{padding-left:14px;padding-right:14px}.tabs{gap:22px}.drop-zone .button{margin-left:0}.drop-zone{margin-left:14px;margin-right:14px}.page-heading,.plot-heading,.preview-heading{align-items:flex-start;flex-wrap:wrap}.output-stats{gap:5px}.output-stats>div{padding:10px}.chart-row{grid-template-columns:minmax(80px,120px) minmax(40px,1fr) 48px;gap:8px}}@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important}}.quick-plots-panel{margin-bottom:20px}.plot-controls{display:flex;flex-wrap:wrap;align-items:center;gap:12px}.plot-controls input{width:68px;min-height:34px;padding:6px 8px;border:1px solid #cad6db;border-radius:7px;color:var(--ink)}.leaving-empty{padding:6px 22px 24px;color:var(--muted);font-size:13px}.leaving-legend{display:flex;flex-wrap:wrap;gap:10px 24px;padding:2px 22px 10px;align-items:center;color:#435761;font-size:12px}.leaving-legend span{display:inline-flex;gap:7px;align-items:center;overflow-wrap:anywhere}.leaving-legend i{width:23px;border-top:3px solid;flex:0 0 23px}.leaving-canvas-wrap{width:100%;padding:0 12px}#leavingCanvas{width:100%;display:block}.reference-note{margin:0 22px 10px;padding:10px 12px;color:#285851;background:#eaf5f2;border-radius:7px;font-size:13px;line-height:1.4;font-weight:600}.reference-warning{background:#fff8e9;color:#815000}.plot-method{color:var(--muted);padding:0 22px 14px;font-size:12px;line-height:1.5}.plot-data{border-top:1px solid var(--line);padding:12px 22px;color:var(--muted);font-size:12px}.plot-data summary,.rate-diagnostics summary{cursor:pointer;font-weight:600}.plot-values-scroll{max-height:300px;margin:12px 0 0;border:1px solid var(--line)}#leavingValues{color:var(--ink);font-size:12px}#leavingValues th,#leavingValues td{padding:8px;border-bottom:1px solid var(--line)}#leavingValues th{background:#edf4f2;position:sticky;top:0}#leavingValues td:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}.rate-diagnostics{color:#815000;background:#fff8e9;border:1px solid #ead3ae;font-size:12px;line-height:1.5;border-radius:7px;padding:10px 12px;margin:0 22px 16px}.rate-diagnostics ul{margin:8px 0 0;padding-left:18px;max-height:200px;overflow:auto}@media(max-width:760px){.plot-controls{gap:8px}.leaving-canvas-wrap{padding:0 4px}}.progress-panel{margin-bottom:20px}.progress-controls{padding:0 22px 14px;display:grid;grid-template-columns:minmax(120px,1fr) minmax(180px,2fr) minmax(128px,1fr);gap:12px}.progress-controls label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:600;color:var(--muted);min-width:0}.progress-controls select{width:100%}.progress-meta{padding:6px 22px 2px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted)}.progress-legend{display:flex;gap:16px;flex-wrap:wrap}.progress-legend span{display:inline-flex;gap:7px;align-items:center}.progress-legend i{width:9px;height:9px;border-radius:50%;display:inline-block;flex:0 0 9px}.target-dot{background:#087c71}.other-dot{background:#fff;border:1.5px solid #899ba5}.progress-canvas-wrap{width:100%;padding:0 12px}#progressCanvas{width:100%;display:block}@media(max-width:600px){.tabs{gap:10px}.tab{font-size:12px}.progress-controls{grid-template-columns:1fr}.progress-canvas-wrap{padding:0 4px}}</style>
 </head>
-
 <body>
-
-<div class="title-container">
-  <img src="../misc/attention-in-action-lab.png" style="width: 100px; height: 100px; border-radius: 12px;">
-  <h1>ForagingFlipKit - DataTool</h1>
-</div>
-
-<br/>
-
-<div class="panel">
-  <table id="fileTable">
-    <thead>
-      <tr><th>#</th><th>Filename</th></tr>
-    </thead>
-    <tbody></tbody>
-  </table>
-
-  <div class="controls">
-    
-    <input type="file" id="fileInput" multiple accept=".json,.txt" style="display:none">
-    <button onclick="document.getElementById('fileInput').click()">
-      ➕  Add .json / JATOS .txt files
-    </button>
-
-    <button onclick="moveUp()">⬆️</button>
-    <button onclick="moveDown()">⬇️</button>
-    <button onclick="removeSelected()">❌</button>
-  </div>
-</div>
-
-
- <div class="checkbox-bar">
-    <label>
-      <input type="checkbox" id="legacyMode">
-      Legacy Mode
-    </label>
-
-    <label>
-      <input type="checkbox" id="addComputables" checked>
-      Add computables
-    </label>
-  </div>
-
-  <hr>
-  <label>
-      <input type="checkbox" id="gather">
-      Gather info from surrounding jspsych trials<br>
-  </label>
-
-  <label>
-    Trial context range:
-    <input id="trialRange" value="[0,1]" style="width:80px">
-  </label>
-  <label>
-    Trial keys to copy:
-    <input id="trialKeys" value="rt,correct" style="width:200px">
-  </label>
-
-</div>
-<div class="panel">
-  <button onclick="createCSV()">💾 Create long dataframe .csv</button>
-</div>
-<script>
-let fileList = [];
-let selectedIndex = null;
-
-// -------- FILE HANDLING --------
-document.getElementById("fileInput").addEventListener("change", e => {
-  const files = Array.from(e.target.files);
-  files.forEach(f => fileList.push(f));
-  renderTable();
-  e.target.value = "";
-});
-
-function renderTable(){
-  const tbody = document.querySelector("#fileTable tbody");
-  tbody.innerHTML = "";
-  fileList.forEach((file,i)=>{
-    const tr = document.createElement("tr");
-    if(i === selectedIndex) tr.classList.add("selected");
-    tr.innerHTML = `<td>${i+1}</td><td>${file.name}</td>`;
-    tr.onclick = ()=>{ selectedIndex=i; renderTable(); };
-    tbody.appendChild(tr);
-  });
-}
-
-function removeSelected(){
-  if(selectedIndex===null) return;
-  fileList.splice(selectedIndex,1);
-  selectedIndex=null;
-  renderTable();
-}
-
-function moveUp(){
-  if(selectedIndex===null||selectedIndex===0) return;
-  [fileList[selectedIndex-1],fileList[selectedIndex]] =
-  [fileList[selectedIndex],fileList[selectedIndex-1]];
-  selectedIndex--;
-  renderTable();
-}
-
-function moveDown(){
-  if(selectedIndex===null||selectedIndex===fileList.length-1) return;
-  [fileList[selectedIndex+1],fileList[selectedIndex]] =
-  [fileList[selectedIndex],fileList[selectedIndex+1]];
-  selectedIndex++;
-  renderTable();
-}
-
-function extractSurveyData(data, participantID){
-
-    const row = {
-        Participant_ID: participantID
-    };
-
-
-    // Find main task boundaries
-    const patchIndices = data
-        .map((trial, i) =>
-            trial.trial_type === "foraging-patch" ? i : -1
-        )
-        .filter(i => i >= 0);
-
-
-    // No foraging task found
-    if(patchIndices.length === 0){
-        return row;
-    }
-
-
-    const firstPatch = patchIndices[0];
-    const lastPatch = patchIndices[patchIndices.length - 1];
-
-
-    data.forEach((trial, trialIndex)=>{
-
-
-        // Only surveys before or after main task
-        if(
-            trialIndex >= firstPatch &&
-            trialIndex <= lastPatch
-        ){
-            return;
-        }
-
-
-        // Only jsPsych 6 survey plugins
-        if(
-            !trial.trial_type ||
-            !trial.trial_type.startsWith("survey-")
-        ){
-            return;
-        }
-
-
-        // jsPsych 6 stores responses as JSON string
-        if(!trial.responses){
-            return;
-        }
-
-
-        let responses;
-
-        try{
-
-            responses = JSON.parse(trial.responses);
-
-        }catch(e){
-
-            return;
-
-        }
-
-
-        Object.entries(responses).forEach(([key,value])=>{
-
-            row[`Trial_${trialIndex}_${key}`] = value;
-
-        });
-
-
-    });
-
-
-    return row;
-
-}
-
-// -------- MAIN PROCESSING --------
-async function createCSV(){
-
-  
-
-  let rows = [];
-  let surveyRows = [];
-  
-  function parseTrialRange(value){
-
-  try {
-    const range = JSON.parse(value);
-
-    if(
-      Array.isArray(range) &&
-      range.length === 2 &&
-      Number.isInteger(range[0]) &&
-      Number.isInteger(range[1])
-    ){
-      return range;
-    }
-
-  } catch(e){}
-
-  return [0,0];
-}
-
-
-function parseTrialKeys(value){
-
-  return value
-    .split(",")
-    .map(k => k.trim())
-    .filter(k => k.length>0);
-
-}
-
-
-function getSurroundingTrialData(data, patchIndex, range, keys){
-
-  const output = {};
-
-  const start = range[0];
-  const end = range[1];
-
-
-  for(let offset=start; offset<=end; offset++){
-
-
-    // offset 0 = current patch, ignore
-    if(offset===0) continue;
-
-
-    const trialIndex = patchIndex + offset;
-
-
-    if(
-      trialIndex < 0 ||
-      trialIndex >= data.length
-    ){
-      continue;
-    }
-
-
-    const trial = data[trialIndex];
-
-
-    let prefix;
-
-
-    if(offset < 0){
-
-      prefix = "B" + Math.abs(offset);
-
-    } else {
-
-      prefix = "A" + offset;
-
-    }
-
-
-    keys.forEach(key=>{
-
-      output[`S_Trial_${prefix}_${key}`] =
-        trial[key] ?? "";
-
-    });
-
-  }
-
-
-  return output;
-
-}
-  
-  if(fileList.length===0){
-    alert("No files selected.");
-    return;
-  }
-  
-  
-  const gather =
-  document.getElementById("gather").checked;
-
-  const legacyMode =
-  document.getElementById("legacyMode").checked;
-
-  const addComputablesFlag =
-  document.getElementById("addComputables").checked;
-
-
-  const trialRange =
-  parseTrialRange(
-    document.getElementById("trialRange").value
-  );
-
-
-  const trialKeys =
-  parseTrialKeys(
-    document.getElementById("trialKeys").value
-  );
-
-
-  for(let fileIndex=0; fileIndex<fileList.length; fileIndex++){
-    const file = fileList[fileIndex];
-    const text = await file.text();
-    const data = parseJSONFlexible(text);
-    const participantID = fileIndex + 1;
-    
-    surveyRows.push(
-      extractSurveyData(
-        data,
-        participantID
-      )
-    );
-
-    const patches = data //.filter(d => d.trial_type === "foraging-patch");
-
-
-    
-    
-    // -------- compute min trial index for this participant --------
-    let minTrialIndex = Infinity;
-    patches.forEach(p => {
-      const idx = p.trial_index ?? 0;
-      if(idx < minTrialIndex) minTrialIndex = idx;
-    });
-    if(minTrialIndex === Infinity) minTrialIndex = 0;
-
-    data.forEach((patch, patchIndex)=>{
-
-
-      if(patch.trial_type !== "foraging-patch"){
-        return;
-      }
-      const trialIndex = (patch.trial_index ?? 0) - minTrialIndex;
-      const trialTime = patch.time_in_trial != null ? patch.time_in_trial / 1000 : null;
-      const condition = patch.condition ?? "";
-      const patchStart = patch.patch_start_time ?? 0;
-
-      const selections = patch.selections || [];
-      
-      const surroundingData = getSurroundingTrialData(
-                                data,
-                                patchIndex,
-                                trialRange,
-                                trialKeys
-                                );
-
-      selections.forEach((sel, selIndex) => {
-        const pos = sel.selection_position || [null,null];
-
-        const selTime = sel.selection_time != null 
-          ? (sel.selection_time - patchStart) / 1000 
-          : null;
-
-        let role, type, supplementaryImage = null;
-        if(legacyMode){
-          role = sel.type ?? "";
-          type = sel.image ? sel.image.replace(/^.*[\\/]/,"") : "";
-        } else {
-          role = sel.role ?? "";
-          type = sel.type ?? "";
-          supplementaryImage = sel.image ? sel.image.replace(/^.*[\\/]/,"") : "";
-        }
-
-        let row = {
-          M_Participant_ID: participantID,
-          M_Condition_Name: condition,
-          M_Trial_Index: trialIndex,
-          M_Trial_Time_in_Patch: trialTime,
-          M_Selection_Index: selIndex,
-          M_Selection_Role: role,
-          M_Selection_Type: type,
-          M_Selection_X: pos[0],
-          M_Selection_Y: pos[1],
-          M_Selection_Time: selTime,
-          M_Selection_Value: sel.points ?? 1
-        };
-        if (gather) {
-         Object.assign(
-         row,
-         surroundingData
-        );
-        }
-
-
-        if(!legacyMode){
-          row.S_Selection_Image = supplementaryImage;
-        }
-
-        rows.push(row);
-      });
-
-    });
-  }
-
-  if(rows.length===0){
-    alert("No valid data found.");
-    return;
-  }
-
-  if(addComputablesFlag){
-    rows = addComputables(rows);
-  }
-
-  // const headers = Object.keys(rows[0]);
-  // const csv = [
-  //  headers.join(","),
-  //  ...rows.map(r => headers.map(h => JSON.stringify(r[h] ?? "")).join(","))
-  //].join("\n");
-  
-  
-  const csv = objectArrayToCSV(rows);
-  const surveyCSV = objectArrayToCSV(surveyRows);
-
-  downloadCSV(csv);
- 
-  if(surveyRows.some(row => Object.keys(row).length > 1)){
-    await downloadCSV(surveyCSV, "survey_data.csv");
-  }
-}
-
-// -------- COMPUTABLES --------
-function addComputables(rows){
-
-  const participants = [...new Set(rows.map(r=>r.M_Participant_ID))].sort((a,b)=>a-b);
-  const pMap = new Map(participants.map((p,i)=>[p,i]));
-
-  const conditions = [...new Set(rows.map(r=>r.M_Condition_Name))].sort();
-  const cMap = new Map(conditions.map((c,i)=>[c,i]));
-
-  rows.forEach(r=>{
-    r.C_Participant_Index = pMap.get(r.M_Participant_ID);
-    r.C_Condition_Index = cMap.get(r.M_Condition_Name);
-  });
-
-  const trials = {};
-  rows.forEach(r=>{
-    const key = `${r.M_Participant_ID}_${r.M_Trial_Index}`;
-    if(!trials[key]) trials[key] = [];
-    trials[key].push(r);
-  });
-
-  Object.values(trials).forEach(trialRows => {
-
-    trialRows.sort((a,b)=>a.M_Selection_Index - b.M_Selection_Index);
-
-    let targetCount = 0;
-    let lastTargetTime = null;
-    let lastTargetType = null;
-
-    trialRows.forEach(r=>{
-
-      const isTarget = r.M_Selection_Role === "target";
-
-      if(isTarget){
-        targetCount++;
-        r.C_Selection_Target_Count = targetCount;
-
-        if(lastTargetTime === null){
-          r.C_Selection_Inter_target_Time = NaN;
-          r.C_Selection_Rate_of_Return =
-            (r.M_Selection_Time > 0)
-            ? r.M_Selection_Value / r.M_Selection_Time
-            : NaN;
-        } else {
-          const dt = r.M_Selection_Time - lastTargetTime;
-          r.C_Selection_Inter_target_Time = dt;
-          r.C_Selection_Rate_of_Return =
-            (dt > 0) ? r.M_Selection_Value / dt : NaN;
-        }
-
-        if(lastTargetType === null){
-          r.C_Selection_Target_Switch = 0;
-        } else {
-          r.C_Selection_Target_Switch =
-            (r.M_Selection_Type !== lastTargetType) ? 1 : 0;
-        }
-
-        lastTargetTime = r.M_Selection_Time;
-        lastTargetType = r.M_Selection_Type;
-
-      } else {
-        r.C_Selection_Target_Count = targetCount;
-        r.C_Selection_Inter_target_Time = NaN;
-        r.C_Selection_Rate_of_Return = NaN;
-        r.C_Selection_Target_Switch = 0;
-      }
-
-    });
-
-    const maxTargets = targetCount;
-
-    trialRows.forEach(r=>{
-      r.C_Trial_Target_Count = maxTargets;
-      r.C_Selection_Nth_Last_Target =
-        (r.C_Selection_Target_Count > 0)
-        ? (maxTargets - r.C_Selection_Target_Count + 1)
-        : NaN;
-    });
-
-  });
-
-  return rows;
-}
-
-// -------- PARSER --------
-function parseJSONFlexible(text){
-
-    text = text.trim();
-    try {
-
-        const json = JSON.parse(text);
-
-        return Array.isArray(json)
-            ? json
-            : [json];
-
-    } catch(e){}
-
-    const lines = text
-        .split(/\r?\n/)
-        .map(line => line.trim())
-        .filter(line => line.length>0);
-
-    const objects = [];
-
-    lines.forEach(line=>{
-
-        try{
-
-            const obj = JSON.parse(line);
-            objects.push(obj);
-
-        }catch(e){
-
-            console.warn(
-                "Skipping invalid JSON line:",
-                line.substring(0,100)
-            );
-
-        }
-
-    });
-    return objects;
-
-}
-
-function objectArrayToCSV(rows){
-
-    if(rows.length===0) return "";
-
-    const headers = [];
-
-    rows.forEach(r=>{
-
-        Object.keys(r).forEach(k=>{
-
-            if(!headers.includes(k))
-                headers.push(k);
-
-        });
-
-    });
-
-    return [
-        headers.join(","),
-        ...rows.map(r=>
-
-            headers
-            .map(h=>JSON.stringify(r[h] ?? ""))
-            .join(",")
-
-        )
-    ].join("\n");
-
-}
-
-async function downloadCSV(content, filename="output.csv"){
-
-  // ---- try modern save dialog ----
-  if (typeof window.showSaveFilePicker === "function") {
-    try {
-      const handle = await window.showSaveFilePicker({
-        suggestedName: filename,
-        types: [{
-          description: "CSV file",
-          accept: { "text/csv": [".csv"] }
-        }]
-      });
-
-      const writable = await handle.createWritable();
-      await writable.write(content);
-      await writable.close();
-
-      return; // ✅ success → stop here
-
-    } catch (err) {
-      // ❗ DO NOT alert here — just fallback silently
-      console.warn("Modern save failed, falling back:", err);
-    }
-  }
-
-  // ---- fallback (works everywhere) ----
-  try {
-    const blob = new Blob([content], {type:"text/csv"});
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = filename;
-    a.style.display = "none";
-
-    document.body.appendChild(a);
-    a.click();
-
-    // cleanup
-    setTimeout(() => {
-      URL.revokeObjectURL(a.href);
-      a.remove();
-    }, 100);
-
-  } catch (err) {
-    console.error(err);
-    alert("Saving failed in this browser.");
-  }
-}
-</script>
-
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div id="brandMark" class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div><h1>ForagingFlipKit</h1><p>DataTool</p></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <nav class="tabs" aria-label="Workspace">
+      <button id="prepareTab" class="tab active" aria-pressed="true" type="button">Dataset preparation</button>
+      <button id="exploreTab" class="tab" aria-pressed="false" type="button">Explore data</button>
+      <button id="plotsTab" class="tab" aria-pressed="false" type="button">Quick Plots</button>
+    </nav>
+
+    <section id="prepareView" aria-labelledby="prepareHeading">
+      <div class="page-heading">
+        <div><h2 id="prepareHeading">Dataset preparation</h2><p>Import experiment results, configure variables and export a long-format dataframe.</p></div>
+      </div>
+      <div class="metrics" aria-label="Import overview">
+        <div class="metric"><span>Input files</span><strong id="fileCount">0</strong><small>JSON / JATOS TXT</small></div>
+        <div class="metric"><span>Participants</span><strong id="participantCount">0</strong><small>Detected in input</small></div>
+        <div class="metric"><span>Foraging patches</span><strong id="patchCount">0</strong><small>Before conversion</small></div>
+        <div class="metric"><span>Import warnings</span><strong id="warningCount">0</strong><small id="warningHint">No files imported</small></div>
+      </div>
+
+      <div class="dashboard">
+        <div class="main-column">
+          <section class="panel source-panel" aria-labelledby="sourcesHeading">
+            <div class="panel-heading">
+              <div><h3 id="sourcesHeading">Source files</h3><p>File order determines the assigned participant IDs.</p></div>
+            </div>
+            <div class="drop-zone" id="dropZone">
+              <div class="upload-mark" aria-hidden="true">↑</div>
+              <div class="drop-copy"><strong>Drag and drop experiment files</strong><span>Single participants or multiple participants per file</span></div>
+              <input type="file" id="fileInput" multiple accept=".json,.txt,.jsonl,.ndjson" hidden>
+              <button id="addFiles" type="button" class="button secondary">Browse files<span aria-hidden="true"> +</span></button>
+            </div>
+            <div id="emptyFiles" class="empty-files">No files imported yet.</div>
+            <div id="fileTableWrap" class="table-wrap" hidden>
+              <div class="file-table-scroll"><table id="fileTable" aria-label="Imported files">
+                <thead><tr><th scope="col">#</th><th scope="col">File / format</th><th scope="col">Participants</th><th scope="col">IDs</th><th scope="col">Status</th></tr></thead>
+                <tbody></tbody>
+              </table></div>
+              <div class="file-actions">
+                <div class="small-muted">Select a row to change file order or remove it.</div>
+                <div class="button-group">
+                  <button type="button" class="button small secondary" id="moveUp" title="Move up" aria-label="Move selected file up">↑ Up</button>
+                  <button type="button" class="button small secondary" id="moveDown" title="Move down" aria-label="Move selected file down">↓ Down</button>
+                  <button type="button" class="button small danger" id="removeSelected" title="Remove" aria-label="Remove selected file">Remove</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel warning-panel" id="warningPanel" hidden aria-labelledby="warningHeading">
+            <div class="panel-heading"><div><h3 id="warningHeading">Import diagnostics</h3><p>Review skipped or unsupported records before exporting.</p></div></div>
+            <ul id="warnings" aria-label="Import warnings"></ul>
+          </section>
+
+          <section class="panel output-panel" id="outputPanel" aria-labelledby="outputHeading">
+            <div class="panel-heading">
+              <div><h3 id="outputHeading">Prepared dataset</h3><p id="outputDescription">Prepare your data to preview or export it.</p></div>
+            </div>
+            <div id="outputEmpty" class="output-empty"><span class="empty-file-icon" aria-hidden="true">▤</span><div><strong>No dataset prepared</strong><span>Input files and settings are kept in memory.</span></div></div>
+            <div id="downloads" hidden>
+              <div class="output-stats">
+                <div><span>Selection rows</span><strong id="rowCount">0</strong></div>
+                <div><span>Participants with selections</span><strong id="includedCount">0</strong></div>
+                <div><span>Conditions</span><strong id="conditionCount">0</strong></div>
+              </div>
+              <div class="export-actions">
+                <button type="button" class="button primary" id="downloadMain">↓ Save output.csv</button>
+                <button type="button" class="button secondary" id="downloadSurvey" hidden>↓ Save survey_data.csv</button>
+                <button type="button" class="button ghost" id="openExplore">Explore data →</button>
+                <button type="button" class="button ghost" id="openPlots">Quick Plots →</button>
+              </div>
+            </div>
+            <p id="status" role="status" aria-live="polite"></p>
+            <details id="rateDiagnostics" class="rate-diagnostics" hidden>
+              <summary id="rateDiagnosticTitle"></summary>
+              <ul id="rateDiagnosticList"></ul>
+            </details>
+          </section>
+        </div>
+
+        <aside class="settings-column">
+          <section class="panel settings-panel" aria-labelledby="settingsHeading">
+            <div class="panel-heading"><div><h3 id="settingsHeading">Conversion settings</h3><p>Configure the generated dataframe.</p></div></div>
+            <fieldset id="inputs" class="input-group">
+              <legend class="sr-only">Conversion options</legend>
+              <label class="setting-row">
+                <span><strong>Legacy mode</strong><small>Use image filenames as selection types.</small></span>
+                <input class="switch" type="checkbox" id="legacyMode">
+              </label>
+              <label class="setting-row">
+                <span><strong>Add computables</strong><small>Include derived foraging variables.</small></span>
+                <input class="switch" type="checkbox" id="addComputables" checked>
+              </label>
+              <label class="setting-row">
+                <span><strong>Gather trial context</strong><small>Copy fields from surrounding jsPsych trials.</small></span>
+                <input class="switch" type="checkbox" id="gather">
+              </label>
+              <div class="context-fields" id="contextFields" hidden>
+                <label for="trialRange">Trial context range</label>
+                <input id="trialRange" value="[0,1]" spellcheck="false">
+                <small>Inclusive relative trial indices; 0 is skipped.</small>
+                <label for="trialKeys">Trial keys to copy</label>
+                <input id="trialKeys" value="rt,correct" spellcheck="false">
+              </div>
+            </fieldset>
+            <div class="settings-footer">
+              <button type="button" class="button primary full" id="createCSV" disabled>Prepare dataset <span aria-hidden="true">→</span></button>
+              <small>Preserves the original FFK column definitions.</small>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </section>
+
+    <section id="exploreView" aria-labelledby="exploreHeading" hidden>
+      <div class="page-heading explore-heading">
+        <div><h2 id="exploreHeading">Explore data</h2><p>Inspect your prepared selection and survey data.</p></div>
+        <button type="button" class="button secondary" id="backToPrepare">← Dataset preparation</button>
+      </div>
+      <section id="exploreEmpty" class="panel empty-explore">
+        <h3>No dataset prepared</h3>
+        <p>Prepare your input files first to inspect the data.</p>
+        <button type="button" id="explorePrepare" class="button primary">Go to dataset preparation</button>
+      </section>
+      <div id="exploreData" hidden>
+        <p id="exploreSummary" class="explore-summary"></p>
+        <section class="panel preview-panel">
+          <div class="panel-heading preview-heading">
+            <div><h3>Data preview</h3><p>Inspect your generated dataframe before export.</p></div>
+            <label class="select-label">Table <select id="previewKind"><option value="selections">Selection rows</option><option value="surveys">Survey rows</option></select></label>
+          </div>
+          <div class="preview-scroll"><table id="previewTable"><thead></thead><tbody></tbody></table></div>
+          <div class="preview-footer"><span id="pageInfo"></span><div class="button-group"><button class="button small secondary" type="button" id="prevPage">← Previous</button><button class="button small secondary" type="button" id="nextPage">Next →</button></div></div>
+        </section>
+      </div>
+    </section>
+    <section id="plotsView" aria-labelledby="plotsHeading" hidden>
+      <div class="page-heading explore-heading">
+        <div><h2 id="plotsHeading">Quick Plots</h2><p>Inspect collection dynamics and patch-leaving behavior.</p></div>
+        <button type="button" class="button secondary" id="plotsBackToPrepare">← Dataset preparation</button>
+      </div>
+      <section id="plotsEmpty" class="panel empty-explore">
+        <h3>No dataset prepared</h3>
+        <p>Prepare your input files to create plots.</p>
+        <button type="button" id="plotsPrepare" class="button primary">Go to dataset preparation</button>
+      </section>
+      <div id="plotsData" hidden>
+        <section class="panel progress-panel" aria-labelledby="progressHeading">
+          <div class="panel-heading plot-heading">
+            <div><h3 id="progressHeading">Collection progress</h3><p>Cumulative selections over elapsed time within a single patch.</p></div>
+            <button type="button" class="button secondary small" id="saveProgressPlot" disabled>↓ Save PNG</button>
+          </div>
+          <div class="progress-controls">
+            <label for="progressParticipant">Participant<select id="progressParticipant"></select></label>
+            <label for="progressTrial">Trial<select id="progressTrial"></select></label>
+            <label for="progressMetric">Count<select id="progressMetric"><option value="targets">Targets collected</option><option value="all">All selections</option></select></label>
+          </div>
+          <div id="progressEmpty" class="leaving-empty">No foraging patches available.</div>
+          <div id="progressPlot" hidden>
+            <div class="progress-meta"><span id="progressInfo"></span><div class="progress-legend"><span><i class="target-dot"></i> Target</span><span><i class="other-dot"></i> Non-target click</span></div></div>
+            <div id="progressCanvasWrap" class="progress-canvas-wrap"><canvas id="progressCanvas" role="img"></canvas></div>
+            <p id="progressWarning" class="reference-note reference-warning" hidden></p>
+            <p class="plot-method">The line rises only when a counted selection occurs; flat stretches show waiting time. The plot includes the recorded patch duration, even after the last click.</p>
+          </div>
+        </section>
+
+        <section class="panel quick-plots-panel" aria-labelledby="leavingHeading">
+          <div class="panel-heading plot-heading">
+            <div><h3 id="leavingHeading">Patch leaving</h3><p>Rate of return by reverse target order</p></div>
+            <div class="plot-controls">
+              <label class="select-label" for="lastClicks">Last <input id="lastClicks" type="number" min="1" max="200" step="1" value="10"> targets</label>
+              <button type="button" class="button secondary small" id="saveLeavingPlot" disabled>↓ Save PNG</button>
+            </div>
+          </div>
+          <div id="leavingEmpty" class="leaving-empty">Prepare a dataset with Add computables enabled to create a patch-leaving plot.</div>
+          <div id="leavingPlot" hidden>
+            <div id="leavingLegend" class="leaving-legend" aria-label="Condition legend"></div>
+            <div id="leavingCanvasWrap" class="leaving-canvas-wrap">
+              <canvas id="leavingCanvas" role="img" aria-label="Patch leaving plot. Reverse target order runs from earlier targets to the last target at 1."></canvas>
+            </div>
+            <p id="leavingReference" class="reference-note"></p>
+            <p class="plot-method">Condition curves average participant-level means of selection RoR (points / inter-target second). Only targets receive reverse ranks. Distractor time remains in the inter-target interval, lowering the next target’s rate. The dashed line is the mean of participant total RoRs, including travel time.</p>
+            <details class="plot-data">
+              <summary>Plot values and sample sizes</summary>
+              <div class="preview-scroll plot-values-scroll"><table id="leavingValues"><thead><tr><th>Condition</th><th>Reverse target</th><th>Mean RoR (points/s)</th><th>Participants</th><th>Targets</th></tr></thead><tbody></tbody></table></div>
+            </details>
+          </div>
+        </section>
+
+        <section class="panel plot-panel">
+          <div class="panel-heading plot-heading">
+            <div><h3>Selection counts</h3><p>Total counts; not normalized by participant or patch.</p></div>
+            <label class="select-label">Group by <select id="plotGroup"><option value="condition">Condition</option><option value="participant">Participant</option></select></label>
+          </div>
+          <div class="chart-legend"><span><i class="target-swatch"></i> Target</span><span><i class="other-swatch"></i> Other selections</span></div>
+          <div id="selectionChart" class="selection-chart"></div>
+        </section>
+
+      </div>
+    </section>
+    <footer class="footer"><span>ForagingFlipKit · DataTool · MIT License<br>© 2026 Jan Tünnermann</span><span>Local data stays in your browser</span></footer>
+  </main>
 </body>
 </html>

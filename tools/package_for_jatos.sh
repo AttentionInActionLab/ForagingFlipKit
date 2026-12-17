@@ -1,45 +1,102 @@
 #!/usr/bin/env bash
 
+set -euo pipefail
+
+# Always work relative to the script location
+cd "$(dirname "$(realpath "$0")")"
+
+# Experiment name (parent folder)
+EXP=$(basename "$(realpath ..)")
+echo "Experiment name: $EXP"
+
 # Create timestamp
 TS=$(date +"%Y%m%d-%H%M%S")
 
 # Output directory
-OUTDIR="../packaged"
+OUTDIR="$(realpath ..)/packaged"
 mkdir -p "$OUTDIR"
 
 # Create temp directory
 TMPDIR=$(mktemp -d -t experiment_XXXXXX)
-
 echo "Temp directory: $TMPDIR"
 
-# Create folder structure
-mkdir -p "$TMPDIR/ffk/stimuli"
-mkdir -p "$TMPDIR/ffk/core"
-mkdir -p "$TMPDIR/ffk/css"
+# Automatically clean up on exit
+trap 'rm -rf "$TMPDIR"' EXIT
 
-# Copy main file
-cp ../misc/ffk.jas "$TMPDIR/"
+# Create folder structure
+mkdir -p "$TMPDIR/$EXP/stimuli"
+mkdir -p "$TMPDIR/$EXP/core"
+mkdir -p "$TMPDIR/$EXP/css"
+
+# Make .jas custom and generate new UUIDs
+python3 - "$EXP" "$TMPDIR" <<'PYTHON'
+import json
+import uuid
+import sys
+import os
+
+exp = sys.argv[1]
+tmpdir = sys.argv[2]
+
+# Load original template
+with open("../misc/ffk.jas", "r", encoding="utf-8-sig") as f:
+    obj = json.load(f)
+
+# Set experiment name
+obj["data"]["dirName"] = exp
+obj["data"]["title"] = exp
+
+# Generate new study UUID
+obj["data"]["uuid"] = str(uuid.uuid4())
+
+# Generate new component UUIDs
+for component in obj["data"].get("components", []):
+    component["uuid"] = str(uuid.uuid4())
+
+# Generate new batch UUIDs
+for batch in obj["data"].get("batches", []):
+    batch["uuid"] = str(uuid.uuid4())
+
+# Print new study UUID
+print("Study UUID:", obj["data"]["uuid"])
+
+# Save modified .jas
+with open(os.path.join(tmpdir, exp + ".jas"),
+          "w", encoding="utf-8") as f:
+    json.dump(obj, f, indent=2, ensure_ascii=False)
+
+PYTHON
 
 # Copy required files
-cp ../start-experiment.html "$TMPDIR/ffk/"
-cp ../config.js "$TMPDIR/ffk/"
+cp "../start-experiment.html" "$TMPDIR/$EXP/"
+cp "../config.js" "$TMPDIR/$EXP/"
 
-# Optional files
-[ -f ../consent.pdf ] && cp ../consent.pdf "$TMPDIR/ffk/"
-[ -f ../instructions.pdf ] && cp ../instructions.pdf "$TMPDIR/ffk/"
+# Copy optional files
+if [ -f "../consent.pdf" ]; then
+    cp "../consent.pdf" "$TMPDIR/$EXP/"
+fi
+
+if [ -f "../instructions.pdf" ]; then
+    cp "../instructions.pdf" "$TMPDIR/$EXP/"
+fi
 
 # Copy directories
-cp -r ../stimuli/* "$TMPDIR/ffk/stimuli/" 2>/dev/null
-cp -r ../core/* "$TMPDIR/ffk/core/" 2>/dev/null
-cp -r ../css/* "$TMPDIR/ffk/css/" 2>/dev/null
+cp -r "../stimuli/." "$TMPDIR/$EXP/stimuli/"
+cp -r "../core/." "$TMPDIR/$EXP/core/"
+cp -r "../css/." "$TMPDIR/$EXP/css/"
 
-# Create archive in packaged folder
-ZIPNAME="ffk-$TS.jzip"
-cd "$TMPDIR" || exit
-zip -r "$OLDPWD/$OUTDIR/$ZIPNAME" . > /dev/null
+# Create JATOS package
+ZIPNAME="$EXP-$TS.jzip"
+JZIPFILE="$OUTDIR/$ZIPNAME"
 
-echo "Done!"
-echo "Archive created: $OLDPWD/$OUTDIR/$ZIPNAME"
+(
+    cd "$TMPDIR"
+    zip -q -r "$JZIPFILE" "$EXP" "$EXP.jas"
+)
 
-# Cleanup
-rm -rf "$TMPDIR"
+echo
+echo "========================="
+echo "DONE"
+echo "Archive created:"
+echo "$JZIPFILE"
+echo "========================="

@@ -25,13 +25,29 @@ mkdir "%TMPDIR%\%EXP%\css"
 
 REM Make .jas custom:
 set PS1=%TMPDIR%\patch_jas.ps1
-> "%PS1%" echo $obj = Get-Content '..\misc\ffk.jas' -Raw ^| ConvertFrom-Json
+> "%PS1%" echo $ErrorActionPreference = 'Stop'
+>>"%PS1%" echo $obj = Get-Content '..\misc\ffk.jas' -Raw ^| ConvertFrom-Json
 >>"%PS1%" echo $obj.data.dirName = "%EXP%"
 >>"%PS1%" echo $obj.data.title = "%EXP%"
+
+REM Generate new study UUID:
+>>"%PS1%" echo $obj.data.uuid = [guid]::NewGuid().ToString()
+
+REM Generate new component UUIDs:
+>>"%PS1%" echo foreach ($component in $obj.data.components) { $component.uuid = [guid]::NewGuid().ToString() }
+
+REM Generate new batch UUIDs:
+>>"%PS1%" echo foreach ($batch in $obj.data.batches) { $batch.uuid = [guid]::NewGuid().ToString() }
+
+REM Print new study UUID:
+>>"%PS1%" echo Write-Host "Study UUID:" $obj.data.uuid
+
+REM Save modified .jas:
 >>"%PS1%" echo $json = $obj ^| ConvertTo-Json -Depth 100
 >>"%PS1%" echo [System.IO.File]::WriteAllText("%TMPDIR%\%EXP%.jas", $json, (New-Object System.Text.UTF8Encoding($false)))
-powershell -NoProfile -ExecutionPolicy Bypass -File "%PS1%"
 
+powershell -NoProfile -ExecutionPolicy Bypass -File "%PS1%"
+if errorlevel 1 goto ERROR
 
 REM Copy experiment files:
 copy "..\start-experiment.html" "%TMPDIR%\%EXP%\" >nul
@@ -46,8 +62,12 @@ REM Make package:
 set ZIPBASE=%EXP%-%TS%
 set ZIPFILE=%OUTDIR%\%ZIPBASE%.zip
 set JZIPFILE=%OUTDIR%\%ZIPBASE%.jzip
-tar -a -c -f "%ZIPFILE%" -C "%TMPDIR%" %EXP% %EXP%.jas
+
+tar -a -c -f "%ZIPFILE%" -C "%TMPDIR%" "%EXP%" "%EXP%.jas"
+if errorlevel 1 goto ERROR
+
 ren "%ZIPFILE%" "%ZIPBASE%.jzip"
+if errorlevel 1 goto ERROR
 
 echo.
 echo =========================
@@ -60,3 +80,13 @@ REM Cleanup:
 rmdir /S /Q "%TMPDIR%"
 
 endlocal
+exit /b 0
+
+:ERROR
+echo.
+echo =========================
+echo ERROR: Packaging failed.
+echo =========================
+rmdir /S /Q "%TMPDIR%"
+endlocal
+exit /b 1
